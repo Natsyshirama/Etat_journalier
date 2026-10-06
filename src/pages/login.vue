@@ -25,6 +25,16 @@
               placeholder="Votre matricule"
               v-model="immatricule"
               required />
+
+          <!-- AJOUT : champ nom d'utilisateur (inscription uniquement) -->
+          <input
+            v-if="activeTab !== 'signIn'"
+            type="text"
+            placeholder="Nom d'utilisateur"
+            v-model="username"
+            required
+          />
+
           <div class="password-field">
             <input
               :type="showPassword ? 'text' : 'password'"
@@ -44,6 +54,7 @@
             </button>
           </div>
           <div v-if="activeTab !== 'signIn'" class="password-field">
+            
             <input
               :type="showVerificationPassword ? 'text' : 'password'"
               placeholder="Verification mot de passe"
@@ -60,7 +71,7 @@
               {{ showVerificationPassword ? 'Masquer' : 'Afficher' }}
             </button>
           </div>
-          <input v-if="activeTab !== 'signIn'"  type="text" placeholder="Immatricule" v-model="immatricule" />
+          <input v-if="activeTab !== 'signIn'"  type="text" placeholder="Immatricule" v-model="immatricule" required />
           <a href="#" v-if="activeTab === 'signIn'" class="forgot">Mot de passe oublier?</a>
           <button type="submit">{{ activeTab === 'signIn' ? 'Connexion' : 'Inscription' }}</button>
         </form>
