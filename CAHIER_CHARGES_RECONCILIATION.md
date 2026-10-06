@@ -7,7 +7,7 @@ Développement d'une solution de réconciliation et de rapprochement des donnée
 - **T24** : Données des transactions bancaires (Temenos T24)
 
 L'objectif est d'identifier et d'analyser les divergences entre ces deux sources de données afin d'assurer l'intégrité des transactions bancaires.
-
+****
 ---
 
 ## 2. Objectif principal
