@@ -3,8 +3,8 @@
 ## 1. Présentation du projet
 
 Développement d'une solution de réconciliation et de rapprochement des données provenant de deux sources :
-- **PowerCard** : Données des transactions par cartes de paiement
-- **T24** : Données des transactions bancaires (Temenos T24)
+**- **PowerCard** : Données des transactions par cartes de paiement
+**- **T24** : Données des transactions bancaires (Temenos T24)
 
 L'objectif est d'identifier et d'analyser les divergences entre ces deux sources de données afin d'assurer l'intégrité des transactions bancaires.
 ****
