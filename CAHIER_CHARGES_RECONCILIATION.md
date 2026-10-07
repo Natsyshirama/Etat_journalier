@@ -23,11 +23,11 @@ L'objectif est d'identifier et d'analyser les divergences entre ces deux sources
 ## 3. Fonctionnalités
 
 ### 3.1 Authentification
-- Connexion sécurisée par nom d'utilisateur + mot de passe (JWT ou session)
+- Connexion sécurisée par matricule + mot de passe (JWT ou session)
 - Gestion des rôles :
   - **Administrateur** : Accès complet (import, modification, suppression)
-  - **Expert Métier** : Consultation et export uniquement
-- Validation et gestion des utilisateurs (activation/blocage)
+  - **USER** : Consultation et export uniquement
+- Validation et gestion des utilisateurs (activation/blocage/reinitialisation du mots de passe)
 
 ### 3.2 Importation des données (Admin) - J-1
 
@@ -66,7 +66,6 @@ L'objectif est d'identifier et d'analyser les divergences entre ces deux sources
 - **Transactions en excès PowerCard** : Présentes dans PowerCard mais absentes de T24
 - **Transactions en excès T24** : Présentes dans T24 mais absentes de PowerCard
 - **Divergences de montants** : Même transaction mais montants différents
-- **Divergences de dates** : Écarts de traitement ou de saisie
 - **Divergences d'état** : Action/Status différents entre les deux systèmes
 
 ### 3.4 Consultation et analyse des différences
@@ -117,33 +116,16 @@ L'objectif est d'identifier et d'analyser les divergences entre ces deux sources
   - Distribution par action (WITHDRAWAL, Authentication, etc.)
   - Montants totaux par action
   - Taux d'approbation/rejet
+  - Statistique par GAB
   
-- **Statistiques de réconciliation** :
-  - Nombre de différences détectées
-  - Taux d'appariement (% de transactions appairées)
-  - Évolution du taux de réconciliation (journalière/mensuelle)
 
-#### 3.6.2 Graphiques
-- Évolution journalière du nombre de transactions
-- Distribution des types de différences
-- Évolution du taux de réconciliation dans le temps
-- Montants par action/type
+
 
 ### 3.7 Gestion des fichiers (Admin)
 
-#### 3.7.1 Export de données
-- Export en format Excel
-- Filtrage par :
-  - Date unique ou période
-  - Activité (PowerCard, T24, Réconciliation)
-  - Type de différence
-  - Date/Plage de dates
-- Génération de rapports de réconciliation
+- Consultation de la liste des fichiers importés PowerCard et T24, avec leur nom, leur date d'import et le nombre de lignes importées
 
-#### 3.7.2 Téléchargement
-- Historique des fichiers importés
-- Téléchargement des fichiers source
-- Historique des réconciliations effectuées
+- Suppression d'un fichier importé après confirmation, avec suppression des données correspondantes en base de données
 
 ### 3.8 Suivi des transactions
 
@@ -200,20 +182,12 @@ id, account_number, credit_amount, processing_date, pan, rrn,
 compte_db_cions, saisie_le, import_date, created_at, updated_at
 ```
 
-#### Table : `reconciliation_diffs`
-```sql
-id, processing_date, type (excess_powercard|excess_t24|divergence),
-powercard_id, t24_ids (JSON array), divergence_details (JSON),
-status, created_at, resolved_at, resolved_by
-```
-
 ### 4.4 Sécurité
 
 - **Authentification** : JWT avec expiration configurable
 - **Autorisation** : Contrôle d'accès basé sur les rôles (RBAC)
 - **Mots de passe** : Hachage avec bcrypt ou Argon2
 - **Chiffrement** : HTTPS/SSL en intranet
-- **Audit** : Logging de toutes les actions critiques
 - **Validation** : Validation stricte des données en entrée
 - **Injection SQL** : Protection via ORM et requêtes paramétrées
 - **Sessions** : Expiration automatique des sessions inactives
@@ -244,7 +218,7 @@ status, created_at, resolved_at, resolved_by
 - ✅ Tests unitaires (backend)
 - ✅ Tests d'intégration API
 - ✅ Tests fonctionnels (frontend)
-- ✅ Plan de recette utilisateur
+
 
 ---
 
@@ -256,62 +230,7 @@ status, created_at, resolved_at, resolved_by
 | **Temps de réconciliation** | < 5 minutes pour une journée de données |
 | **Disponibilité** | 99% en heures de bureau |
 | **Performance** | Chargement tableau < 2 secondes |
-| **Couverture tests** | ≥ 80% |
+| **Couverture tests** | ≥ 99% |
 
----
-
-## 7. Calendrier de développement (Estimé)
-
-| Phase | Durée | Tâches |
-|-------|-------|--------|
-| **Phase 1 : Setup** | 1 semaine | Architecture, config, DB |
-| **Phase 2 : Backend** | 2-3 semaines | API, réconciliation, import |
-| **Phase 3 : Frontend** | 2-3 semaines | UI, composants, intégration |
-| **Phase 4 : Tests** | 1-2 semaines | Tests, QA, corrections |
-| **Phase 5 : Déploiement** | 1 semaine | Déploiement, formation |
-
----
-
-## 8. Risques et mitigation
-
-| Risque | Impact | Mitigation |
-|--------|--------|-----------|
-| Volume de données élevé | Performance dégradée | Pagination, indexation, cache |
-| Incohérence données | Mauvaise réconciliation | Validation stricte, audit log |
-| Indisponibilité réseau | Service inaccessible | Architecture résiliente, monitoring |
-| Erreur utilisateur | Données corrompues | Validations, confirmations |
-
----
-
-## 9. Maintenance et support
-
-- **Support Tier 1** : Expert Métier (simple consultation)
-- **Support Tier 2** : Admin (import, résolution des différences)
-- **Support Tier 3** : Développeur (bugs, améliorations)
-- **Hotline** : Support en heures de bureau
-- **SLA** : Réponse critique < 2h, Résolution < 1 jour ouvrable
-
----
-
-## 10. Évolutions futures (Phase 2)
-
-- Automatisation complète de la résolution des différences
-- Alertes en temps réel pour divergences critiques
-- Module de rapprochement multi-devises
-- Intégration avec d'autres systèmes de paiement
-- Portail client pour consultation autonome
-- Webhooks/API pour intégrations tierces
-
----
-
-**Approbation :**
-
-| Rôle | Nom | Signature | Date |
-|------|-----|-----------|------|
-| Product Owner | | | |
-| Responsable IT | | | |
-| Responsable Métier | | | |
-
----
 
 *Dernière mise à jour : 2026-08-17*
