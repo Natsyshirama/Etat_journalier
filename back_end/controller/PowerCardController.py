@@ -1,4 +1,5 @@
 ﻿import re
+from datetime import datetime, timedelta
 from sqlalchemy import text
 from db.db import DB
 
@@ -157,7 +158,7 @@ class PowerCardController:
             AS DECIMAL(18,2)
         )
     """
-    def get_power_card_stats(self, import_date: str = None):
+    def get_power_card_stats(self, import_date: str = None, month: str = None):
         conn = None
 
         try:
@@ -165,6 +166,14 @@ class PowerCardController:
 
             if import_date:
                 return self._get_stats_for_date(conn, import_date)
+            if month:
+                month_start = datetime.strptime(month, "%Y-%m")
+                next_month = (month_start.replace(day=28) + timedelta(days=4)).replace(day=1)
+                return self._get_stats_for_period(
+                    conn,
+                    "local_time >= :period_start AND local_time < :period_end",
+                    {"period_start": month_start, "period_end": next_month}
+                )
             else:
                 return self._get_stats_all_dates(conn)
 
@@ -179,16 +188,23 @@ class PowerCardController:
                 conn.close()
 
     def _get_stats_for_date(self, conn, local_date):
+        return self._get_stats_for_period(
+            conn,
+            "DATE(local_time) = :local_date",
+            {"local_date": local_date}
+        )
+
+    def _get_stats_for_period(self, conn, period_filter, params):
         global_query = text(f"""
             SELECT
                 COUNT(*) AS withdrawal_total_transactions,
                 SUM({self._AMOUNT_EXPR}) AS withdrawal_total_amount
             FROM transact_power_card
             WHERE processing_code='WITHDRAWAL'
-            AND DATE(local_time) LIKE :local_date
+            AND {period_filter}
         """)
 
-        stats = dict(conn.execute(global_query, {"local_date": local_date}).mappings().first() or {})
+        stats = dict(conn.execute(global_query, params).mappings().first() or {})
 
         action_query = text(f"""
             SELECT
@@ -197,7 +213,7 @@ class PowerCardController:
                 SUM({self._AMOUNT_EXPR}) AS amount
             FROM transact_power_card
             WHERE processing_code='WITHDRAWAL'
-            AND DATE(local_time) LIKE :local_date
+            AND {period_filter}
             AND action IN (
                 'Approved',
                 'non approuved',
@@ -212,7 +228,7 @@ class PowerCardController:
             ORDER BY count DESC
         """)
 
-        stats["actions"] = [dict(r) for r in conn.execute(action_query, {"local_date": local_date}).mappings().all()]
+        stats["actions"] = [dict(r) for r in conn.execute(action_query, params).mappings().all()]
 
         return {
             "success": True,
@@ -259,14 +275,18 @@ class PowerCardController:
             "data": stats
         }
 
-    
-    def _get_terminal_stats(self, conn, local_date=None):
+    def _get_terminal_stats(self, conn, local_date=None, month=None):
         date_filter = ""
         params = {}
 
         if local_date:
             date_filter = "AND DATE(local_time) = :local_date"
             params["local_date"] = local_date
+        elif month:
+            month_start = datetime.strptime(month, "%Y-%m")
+            next_month = (month_start.replace(day=28) + timedelta(days=4)).replace(day=1)
+            date_filter = "AND local_time >= :period_start AND local_time < :period_end"
+            params.update({"period_start": month_start, "period_end": next_month})
 
         query = text(f"""
             SELECT
@@ -333,12 +353,12 @@ class PowerCardController:
 
         return result
 
-    def get_stats_by_terminal_all_date(self):
+    def get_stats_by_terminal_all_date(self, month=None):
         conn = None
 
         try:
             conn = self.db.connect()
-            data = self._get_terminal_stats(conn)
+            data = self._get_terminal_stats(conn, month=month)
 
             return {
                 "success": True,
