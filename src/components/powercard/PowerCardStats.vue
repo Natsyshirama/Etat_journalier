@@ -27,13 +27,25 @@
               variant="outlined"
               density="comfortable"
               clearable
-              @update:model-value="loadStats"
+              @update:model-value="onDateChange"
+            />
+          </v-col>
+
+          <v-col cols="12" md="6">
+            <v-text-field
+              v-model="selectedMonth"
+              type="month"
+              label="Filtrer par mois"
+              variant="outlined"
+              density="comfortable"
+              clearable
+              @update:model-value="onMonthChange"
             />
           </v-col>
 
           <v-col
             cols="12"
-            md="6"
+            md="12"
             class="d-flex align-center"
           >
             <v-btn
@@ -222,13 +234,13 @@
               Statistiques globales
 
               <v-chip
-                v-if="selectedDate"
+                v-if="selectedDate || selectedMonth"
                 size="small"
                 class="ml-3"
                 color="primary"
                 variant="tonal"
               >
-                {{ selectedDate }}
+                {{ selectedDate || selectedMonth }}
               </v-chip>
             </div>
 
@@ -416,6 +428,7 @@ const {
 } = usePowerCardImport()
 
 const selectedDate = ref('')
+const selectedMonth = ref('')
 const statsLoading = ref(false)
 const singleStats = ref(null)
 const terminalStats = ref([])
@@ -454,11 +467,12 @@ const loadStats = async () => {
   clearMessage()
 
   const date = selectedDate.value || null
+  const month = selectedMonth.value || null
 
   try {
     const [globalStats, terminalData] = await Promise.all([
-      fetchStats(date),
-      fetchTerminalStats(date)
+      fetchStats(date, month),
+      fetchTerminalStats(date, month)
     ])
 
     singleStats.value = globalStats
@@ -471,6 +485,16 @@ const loadStats = async () => {
     statsLoading.value = false
   }
 }
+const onDateChange = () => {
+  if (selectedDate.value) selectedMonth.value = ''
+  loadStats()
+}
+
+const onMonthChange = () => {
+  if (selectedMonth.value) selectedDate.value = ''
+  loadStats()
+}
+
 const selectDateAndLoadStats = (date) => {
   selectedDate.value = date
   loadStats()

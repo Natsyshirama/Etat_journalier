@@ -172,9 +172,21 @@ async def get_powercard_transactions_by_reference(
         raise HTTPException(status_code=500, detail=str(e))
 
 @router.get("/powercard/stats")
-async def get_power_card_stats(import_date: Optional[str] = Query(None, description="Date au format YYYY-MM-DD")):
+async def get_power_card_stats(
+    import_date: Optional[str] = Query(None, description="Date au format YYYY-MM-DD"),
+    month: Optional[str] = Query(None, description="Mois au format YYYY-MM")
+):
     try:
-        stats = power_card_controller.get_power_card_stats(import_date)
+        if import_date and month:
+            raise HTTPException(status_code=400, detail="Choisissez une date ou un mois, pas les deux")
+        if month:
+            if len(month) != 7:
+                raise HTTPException(status_code=400, detail="Format invalide. Utilisez YYYY-MM")
+            try:
+                datetime.strptime(month, "%Y-%m")
+            except ValueError:
+                raise HTTPException(status_code=400, detail="Format invalide. Utilisez YYYY-MM")
+        stats = power_card_controller.get_power_card_stats(import_date, month)
 
         if not stats.get("success", False):
             raise HTTPException(status_code=500, detail=stats.get("error", "Erreur lors de la récupération des stats"))
@@ -190,9 +202,16 @@ async def get_power_card_stats(import_date: Optional[str] = Query(None, descript
 
 
 @router.get("/powercard/stats/by-terminal")
-async def get_stats_by_terminal_all_date():
+async def get_stats_by_terminal_all_date(month: Optional[str] = Query(None, description="Mois au format YYYY-MM")):
     try:
-        result = power_card_controller.get_stats_by_terminal_all_date()
+        if month:
+            if len(month) != 7:
+                raise HTTPException(status_code=400, detail="Format invalide. Utilisez YYYY-MM")
+            try:
+                datetime.strptime(month, "%Y-%m")
+            except ValueError:
+                raise HTTPException(status_code=400, detail="Format invalide. Utilisez YYYY-MM")
+        result = power_card_controller.get_stats_by_terminal_all_date(month)
 
         if not result.get("success", False):
             raise HTTPException(

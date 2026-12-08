@@ -120,8 +120,12 @@ const fetchLastLocalTime = async () => {
     }
   }
 
-const fetchStats = async (date = null) => {
+const fetchStats = async (date = null, month = null) => {
   try {
+    if (date && month) {
+      throw new Error('Choisissez une date ou un mois, pas les deux')
+    }
+
     // Vérifier si la date saisie est dans le futur
     if (date) {
       const normalizedDate = normalizeDate(date)
@@ -140,10 +144,21 @@ const fetchStats = async (date = null) => {
       date = normalizedDate
     }
 
+    if (month) {
+      const [year, monthNumber] = month.split('-').map(Number)
+      const today = new Date()
+      if (year > today.getFullYear() || (year === today.getFullYear() && monthNumber > today.getMonth() + 1)) {
+        messageType.value = 'error'
+        message.value = 'Le mois ne peut pas être dans le futur'
+        return null
+      }
+    }
 
-    const url = date 
-      ? `${api.value}/api/powercard/stats?import_date=${date}`
-      : `${api.value}/api/powercard/stats`
+    const params = new URLSearchParams()
+    if (date) params.set('import_date', date)
+    if (month) params.set('month', month)
+    const query = params.toString()
+    const url = `${api.value}/api/powercard/stats${query ? `?${query}` : ''}`
 
     const response = await fetch(url, {
       headers: {
@@ -240,11 +255,14 @@ const fetchStats = async (date = null) => {
     messageType.value = ''
   }
 
-  const fetchTerminalStats = async (date = null) => {
+  const fetchTerminalStats = async (date = null, month = null) => {
     try {
+      const params = new URLSearchParams()
+      if (month) params.set('month', month)
+      const query = params.toString()
       const url = date
         ? `${api.value}/api/powercard/stats/by-terminal/${date}`
-        : `${api.value}/api/powercard/stats/by-terminal`
+        : `${api.value}/api/powercard/stats/by-terminal${query ? `?${query}` : ''}`
 
       const response = await fetch(url, {
         headers: {
