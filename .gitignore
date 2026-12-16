@@ -10,3 +10,5 @@ back_end/.env
 nginx-1.30.4
 load_file
 .csv
+.pyc
+back_end/__pycache__/
