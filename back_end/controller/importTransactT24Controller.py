@@ -1,6 +1,6 @@
 import re
 
-from fastapi import UploadFile
+from fastapi import HTTPException, UploadFile
 
 from service import ImportTransactT24Service
 
@@ -44,6 +44,8 @@ class ImportTransactT24Controller:
                 "error_count": len(insert_errors),
             }
 
+        except HTTPException:
+            raise
         except Exception as error:
             message = f"Erreur import {file.filename} : {error}"
             return {

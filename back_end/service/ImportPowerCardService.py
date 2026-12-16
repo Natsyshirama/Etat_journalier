@@ -7,6 +7,7 @@ from fastapi import UploadFile
 from sqlalchemy import text
 
 from db.db import DB
+from service.upload_limits import MAX_CSV_ROWS, ensure_csv_row_limit, read_csv_upload
 
 
 class ImportPowerCardService:
@@ -87,8 +88,7 @@ class ImportPowerCardService:
         return value
 
     def read_csv_file(self, file: UploadFile):
-        file.file.seek(0)
-        content = file.file.read().decode("utf-8", errors="replace")
+        content = read_csv_upload(file)
         content = self.normalize_csv_content(content)
 
         df = pd.read_csv(
@@ -99,8 +99,10 @@ class ImportPowerCardService:
             keep_default_na=False,
             na_values=[""],
             skipinitialspace=True,
+            nrows=MAX_CSV_ROWS + 1,
         )
 
+        ensure_csv_row_limit(len(df))
         if df.empty:
             return pd.DataFrame()
 

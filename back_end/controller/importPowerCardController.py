@@ -1,6 +1,6 @@
 import re
 
-from fastapi import UploadFile
+from fastapi import HTTPException, UploadFile
 
 from service import ImportPowerCardService
 
@@ -59,6 +59,8 @@ class ImportPowerCardController:
                 "error_count": len(errors),
             }
 
+        except HTTPException:
+            raise
         except ValueError as error:
             errors.append(str(error))
         except Exception as error:
