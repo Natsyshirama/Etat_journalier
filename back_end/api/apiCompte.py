@@ -5,17 +5,18 @@ import json
 from db.db import DB
 from sqlalchemy import text
  
-from controller.DbGet import DbGet
+
 from controller.Users import Users
 from controller.AgenceController import AgenceController
 
 
 router = APIRouter()
 
-db_get = DbGet()
+
 
 user= Users()
 agence_controller = AgenceController()
+
 
 #INITIALISATION COMPTE
 def get_user_from_request(request: Request):

@@ -438,7 +438,22 @@ class Users:
 
             
     # --- LOGOUT ---
-    def logout(self, response: Response):
+    def logout(self, request: Request, response: Response):
+        current_user = self.get_current_user(request, allow_password_change=True)
+        conn = self.db.connect()
+        try:
+            conn.execute(text("""
+                UPDATE users
+                SET session_version = session_version + 1
+                WHERE id = :user_id
+            """), {"user_id": current_user["id"]})
+            conn.commit()
+        except Exception:
+            conn.rollback()
+            raise
+        finally:
+            conn.close()
+
         response.delete_cookie("access_token")
         return {"message": "Déconnexion réussie"}
     

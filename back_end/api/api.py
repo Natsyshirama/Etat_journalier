@@ -34,7 +34,7 @@ def signin(immatricule: str = Form(...), password: str = Form(...)):
     # Si connexion réussie, on ajoute les colonnes manquantes
     try:
         if result.get("success"):
-            print("[WARN] Échec de la vérification/ajout des colonnes ⚠️")
+            print("[WARN] Échec de la vérification/ajout des colonnes ")
     except Exception as e:
         print(f"[ERREUR] lors de la vérification des colonnes : {e}")
 
@@ -115,7 +115,8 @@ def get_users(request: Request):
     return user.getListeUser()
 
 @router.get("/users/pending_count")
-def get_pending_count():
+def get_pending_count(request: Request):
+    user.get_current_user(request)
     return user.get_pending_validation_count()
 
 @router.get("/user/{user_id}")
@@ -131,8 +132,8 @@ def get_users(request: Request, user_id: int):
 # --- LOGOUT ---
 
 @router.post("/logout")
-def logout(response: Response):
-    return user.logout(response)
+def logout(request: Request, response: Response):
+    return user.logout(request, response)
 
 
 api_router = router

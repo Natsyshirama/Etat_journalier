@@ -1,11 +1,29 @@
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, HTTPException, Query, Request, Depends
 from controller.transactionManyController import TransactionManyController
 from controller.GestionFileController import GestionFileController
-
+from controller.Users import Users
 
 router = APIRouter()
 controller = GestionFileController()
 transaction_many_controller = TransactionManyController()
+user = Users()
+
+def require_authenticated(request: Request):
+    return user.get_current_user(request)
+
+def require_admin(request: Request):
+    current_user = user.get_current_user(request)
+
+    if current_user.get("privillege") != "admin":
+        raise HTTPException(
+            status_code=403,
+            detail="Accès réservé aux administrateurs"
+        )
+
+    return current_user
+
+router = APIRouter(dependencies=[Depends(require_authenticated)])
+
 
 @router.get("/t24/transactions/by_saisie_range")
 async def get_t24_by_saisie_range(
@@ -28,6 +46,7 @@ async def insert_processing_date_to_power_many(
     start_date: str = Query(..., description="Date de début YYYYMMDD"),
     end_date: str = Query(..., description="Date de fin YYYYMMDD")
 ):
+    require_admin(request)
     try:
         result = transaction_many_controller.insert_processing_date_to_power_many(start_date, end_date)
         if not result.get("success", False):
