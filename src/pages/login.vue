@@ -30,12 +30,6 @@
           <input
             v-if="activeTab !== 'signIn'"
             type="text"
-<<<<<<< HEAD
-            placeholder="Nom d'utilisateur"
-            v-model="username"
-            required
-          />
-=======
             placeholder="Username"
             v-model="username"
             required
@@ -48,18 +42,13 @@
             v-model="email"
             required
           />
->>>>>>> modif
 
           <div class="password-field">
             <input
               :type="showPassword ? 'text' : 'password'"
               placeholder="Mot de passe"
               v-model="password"
-<<<<<<< HEAD
-              :minlength="activeTab === 'signIn' ? undefined : 8"
-=======
               :minlength="activeTab === 'signIn' ? undefined : 12"
->>>>>>> modif
               required
             />
             <button
@@ -78,11 +67,7 @@
               :type="showVerificationPassword ? 'text' : 'password'"
               placeholder="Verification mot de passe"
               v-model="verif_password"
-<<<<<<< HEAD
-              minlength="8"
-=======
               minlength="12"
->>>>>>> modif
               required
             />
             <button
@@ -115,11 +100,6 @@
 <script setup>
 import { ref, inject, onMounted } from 'vue'
 import { clearAppCache } from '@/utils/auth'
-<<<<<<< HEAD
-import { useNotificationStore } from '@/stores/notification'
-const notificationStore = useNotificationStore()
-=======
->>>>>>> modif
 
 
 const api = inject('api') 
@@ -130,10 +110,7 @@ const password = ref("")
 const verif_password = ref("")
 const immatricule = ref("")
 const errorMessage = ref("")
-<<<<<<< HEAD
-=======
 const successMessage = ref("")
->>>>>>> modif
 const showPassword = ref(false)
 const showVerificationPassword = ref(false)
 
@@ -143,17 +120,10 @@ const handleSubmit = async () => {
   try { 
     let response, data;
     
-<<<<<<< HEAD
-    if (activeTab.value === "signIn") {
-      const formData = new FormData();
-          formData.append('immatricule', immatricule.value)
-      formData.append("password", password.value);
-=======
     if (activeTab.value === 'signIn') {
           const formData = new FormData()
           formData.append('immatricule', immatricule.value)
           formData.append('password', password.value)
->>>>>>> modif
 
           response = await fetch(`${api}/api/signin`, {
             method: 'POST',
@@ -167,15 +137,6 @@ const handleSubmit = async () => {
       }
 
       localStorage.setItem("access_token", data.access_token);
-<<<<<<< HEAD
-      localStorage.setItem("privilege", data.privillege);
-      location.replace('/app/t24');
-
-    } else {
-      // Inscription
-      if (password.value.length < 8) {
-        throw new Error("Le mot de passe doit contenir au moins 8 caracteres")
-=======
       localStorage.setItem("privilege", data.privilege);
       location.replace(data.must_change_password ? '/app/account' : '/app/t24')
 
@@ -183,7 +144,6 @@ const handleSubmit = async () => {
       // Inscription
       if (password.value.length < 12) {
         throw new Error("Le mot de passe doit contenir au moins 12 caractères")
->>>>>>> modif
       }
 
       if (password.value !== verif_password.value) {

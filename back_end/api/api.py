@@ -30,10 +30,6 @@ def signup(
 @router.post("/signin")
 def signin(immatricule: str = Form(...), password: str = Form(...)):
     result = user.signin(immatricule, password)
-<<<<<<< HEAD
-
-=======
->>>>>>> modif
 
     # Si connexion réussie, on ajoute les colonnes manquantes
     try:

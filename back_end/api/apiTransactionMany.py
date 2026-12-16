@@ -54,11 +54,8 @@ async def get_t24_diff_many(
         raise HTTPException(status_code=500, detail=str(e))
 
 
-<<<<<<< HEAD
-=======
 
 
->>>>>>> modif
 @router.get("/t24/import-dates")
 async def get_t24_import_dates():
     try:
