@@ -4,6 +4,7 @@ openpyxl
 pymysql
 pandas
 sqlalchemy
+python-dotenv
 werkzeug
 aiofiles
 python-multipart

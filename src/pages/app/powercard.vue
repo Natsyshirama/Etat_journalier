@@ -44,7 +44,7 @@
 </template>
 
 <script setup>
-import { ref, computed, watch } from 'vue'
+import { ref, computed } from 'vue'
 import { usePopupStore } from '../../stores'
 
 import PowerCardUpload from '../../components/powercard/PowerCardUpload.vue'
@@ -71,6 +71,11 @@ watch(
     deep: true
   }
 )
+
+const activeTab = ref('import')
+const popupStore = usePopupStore()
+
+const isAdmin = computed(() => popupStore.user_access.access === 'admin')
 
 </script>
 

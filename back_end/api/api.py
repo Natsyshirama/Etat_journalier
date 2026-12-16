@@ -9,35 +9,31 @@ from decimal import Decimal
 import json
 import time
 import asyncio 
-
 from fastapi.responses import FileResponse
 import io  ,os
-
-
- 
- 
- 
- 
 router = APIRouter()
-
 user= Users()
-
-
-
 
 #  ------------  LOGIN  -----------  
 
-
 # --- SIGNUP ---
 @router.post("/signup")
-def signup(username: str = Form(...), password: str = Form(...), immatricule: str = Form(...)):
-    return user.signup(username, password, immatricule)
+def signup(
+    username: str = Form(...),
+    email: str = Form(...),
+    password: str = Form(...),
+    immatricule: str = Form(...),
+):
+    return user.signup(username, password, immatricule, email)
 
 # --- SIGNIN ---
 @router.post("/signin")
 def signin(immatricule: str = Form(...), password: str = Form(...)):
     result = user.signin(immatricule, password)
+<<<<<<< HEAD
 
+=======
+>>>>>>> modif
 
     # Si connexion réussie, on ajoute les colonnes manquantes
     try:
@@ -47,14 +43,29 @@ def signin(immatricule: str = Form(...), password: str = Form(...)):
         print(f"[ERREUR] lors de la vérification des colonnes : {e}")
 
     return result
+
 # --- GET CURRENT USER ---
 def get_user_from_request(request: Request):
     return user.get_current_user(request)
 
 # --- ROUTE PROTÉGÉE ---
 @router.get("/protected")
-def protected(user_: str = Depends(get_user_from_request)):
-    return user_
+def protected(request: Request):
+    return user.get_current_user(request, allow_password_change=True)
+
+
+@router.get("/account/me")
+def get_my_account(request: Request):
+    return user.get_account(request)
+
+
+@router.put("/account/password")
+def change_my_password(
+    request: Request,
+    current_password: str = Form(...),
+    new_password: str = Form(...),
+):
+    return user.change_password(request, current_password, new_password)
 
 @router.post("/validate_user")
 def validate_user(

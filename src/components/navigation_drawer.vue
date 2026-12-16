@@ -79,11 +79,11 @@ const list_menu =[
     to: '/app/powercard', 
     access: 'all' 
   },
-   {
+  {
   icon: 'mdi-file-import-outline',
   title: 'Gestion des imports',
   to: '/app/gestionImport',
-  access: 'admin'
+  access: 'all'
 },
   { 
     icon: 'mdi-shield-account',  // ou mdi-shield-crown

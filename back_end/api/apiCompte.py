@@ -7,7 +7,6 @@ from sqlalchemy import text
  
 from controller.DbGet import DbGet
 from controller.Users import Users
-from controller.importController import  importController
 from controller.AgenceController import AgenceController
 
 
@@ -32,55 +31,7 @@ def protected(user_: str = Depends(get_user_from_request)):
 from fastapi import UploadFile, File
 import pandas as pd
 import re
-import_controller = importController()
 
-@router.post("/import/multi")
-async def import_multi(files: List[UploadFile] = File(...)):
-    errors = []
-    success = []
-    try:
-        if not files:
-            raise HTTPException(
-                status_code=400,
-                detail="Aucun fichier fourni"
-            )
-        
-        invalid_files = []
-        for file in files:
-            if not file.filename.lower().endswith('.csv'):
-                invalid_files.append(file.filename)
-        
-        if invalid_files:
-            raise HTTPException(
-                status_code=400,
-                detail=f"Fichiers non CSV détectés: {', '.join(invalid_files)}"
-            )
-        
-        if len(files) > 50:
-            raise HTTPException(
-                status_code=400,
-                detail="Trop de fichiers. Maximum 50 fichiers par import."
-            )
-        
-        result = import_controller.process_multiple_files(files)
-        success.append(f"Import réussi : {file.filename}")
-
-        return {
-            "success": success,
-            "errors": errors,
-            "summary": result["summary"],
-            "details": result["results"]
-        }
-        
-    except HTTPException as he:
-        raise he
-    except Exception as e:
-        errors.append(f"Erreur insertion ligne: {e}")
-        raise HTTPException(
-            status_code=500,
-            detail=f"Erreur lors de l'import: {str(e)}"
-        )
-        
 
 @router.get("/agences")
 async def get_all_agences():
@@ -329,3 +280,23 @@ def reset_user_password(
         admin_password
     )
 api_router2 = router
+
+@router.post("/reset_user_password")
+def reset_user_password(
+    request: Request,
+    username: str = Form(...),
+    admin_password: str = Form(...)
+):
+    current_user = user.get_current_user(request)
+
+    if current_user.get("privillege") not in ["admin", "superadmin"]:
+        raise HTTPException(
+            status_code=403,
+            detail="Accès refusé"
+        )
+
+    return user.reset_user_password(
+        request,
+        username,
+        admin_password
+    )

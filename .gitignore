@@ -5,6 +5,8 @@ node_modules - Copie
 __pycache__/
 *.pyc
 db.py
-.log
+back_end/.env
 
+nginx-1.30.4
 load_file
+.csv

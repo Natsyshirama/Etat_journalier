@@ -36,6 +36,17 @@
         <v-divider></v-divider>
 
         <v-list>
+          <v-list-item
+            title="Mon compte"
+            prepend-icon="mdi-account-circle-outline"
+            to="/app/account"
+            @click="menu = false"
+          />
+        </v-list>
+
+        <v-divider></v-divider>
+
+        <v-list>
           <v-list-item>
             <v-switch
               v-model="isDark"
@@ -95,7 +106,10 @@ const logout = async () => {
     })
   } finally {
     clearAppCache()
+<<<<<<< HEAD
     popupStore.user_access.access = ''
+=======
+>>>>>>> modif
     localStorage.removeItem('access_token')
     localStorage.removeItem('privilege')
     location.replace('/login')
