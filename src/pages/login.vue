@@ -34,13 +34,21 @@
             v-model="username"
             required
           />
+          <input
+            v-if="activeTab !== 'signIn'"
+            type="email"
+            placeholder="Adresse e-mail"
+            autocomplete="email"
+            v-model="email"
+            required
+          />
 
           <div class="password-field">
             <input
               :type="showPassword ? 'text' : 'password'"
               placeholder="Mot de passe"
               v-model="password"
-              :minlength="activeTab === 'signIn' ? undefined : 8"
+              :minlength="activeTab === 'signIn' ? undefined : 12"
               required
             />
             <button
@@ -59,7 +67,7 @@
               :type="showVerificationPassword ? 'text' : 'password'"
               placeholder="Verification mot de passe"
               v-model="verif_password"
-              minlength="8"
+              minlength="12"
               required
             />
             <button
@@ -76,6 +84,7 @@
           <button type="submit">{{ activeTab === 'signIn' ? 'Connexion' : 'Inscription' }}</button>
         </form>
         <p v-if="errorMessage" class="error-message">{{ errorMessage }}</p>
+        <p v-if="successMessage" class="success-message">{{ successMessage }}</p>
 
         <div class="social-login"  v-if="activeTab === 'signIn'">
           <button class="google">G</button>
@@ -91,22 +100,23 @@
 <script setup>
 import { ref, inject, onMounted } from 'vue'
 import { clearAppCache } from '@/utils/auth'
-import { useNotificationStore } from '@/stores/notification'
-const notificationStore = useNotificationStore()
 
 
 const api = inject('api') 
 const activeTab = ref("signIn") // par défaut "Connexion"
 const username = ref("")
+const email = ref("")
 const password = ref("")
 const verif_password = ref("")
 const immatricule = ref("")
 const errorMessage = ref("")
+const successMessage = ref("")
 const showPassword = ref(false)
 const showVerificationPassword = ref(false)
 
 const handleSubmit = async () => {    
   errorMessage.value = "" // réinitialiser l'erreur
+  successMessage.value = ""
   try { 
     let response, data;
     
@@ -128,12 +138,12 @@ const handleSubmit = async () => {
 
       localStorage.setItem("access_token", data.access_token);
       localStorage.setItem("privilege", data.privilege);
-      location.replace('/app/t24');
+      location.replace(data.must_change_password ? '/app/account' : '/app/t24')
 
     } else {
       // Inscription
-      if (password.value.length < 8) {
-        throw new Error("Le mot de passe doit contenir au moins 8 caracteres")
+      if (password.value.length < 12) {
+        throw new Error("Le mot de passe doit contenir au moins 12 caractères")
       }
 
       if (password.value !== verif_password.value) {
@@ -142,6 +152,7 @@ const handleSubmit = async () => {
 
       const formData = new FormData();
       formData.append("username", username.value);
+      formData.append("email", email.value);
       formData.append("password", password.value);
       formData.append("immatricule", immatricule.value);
 
@@ -156,9 +167,10 @@ const handleSubmit = async () => {
         throw new Error(data.detail || "Erreur lors de l'inscription");
       }
       
-      await notificationStore.fetchDemandesValidation(api);
-
-      location.replace('/app/credits');
+      successMessage.value = "Inscription reçue. Votre compte sera accessible après validation par un administrateur."
+      activeTab.value = 'signIn'
+      password.value = ''
+      verif_password.value = ''
     }
 
   } catch (err) {
@@ -339,6 +351,12 @@ onMounted(() => {
 }
 .error-message {
   color: #ff0202;
+  font-weight: 500;
+  margin-bottom: 10px;
+  text-align: center;
+}
+.success-message {
+  color: #b6f2c5;
   font-weight: 500;
   margin-bottom: 10px;
   text-align: center;

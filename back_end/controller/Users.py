@@ -1,82 +1,92 @@
-import bcrypt, jwt
+import bcrypt
 import secrets
+import re
 from datetime import datetime, timedelta
 from fastapi import HTTPException, Response,Request
-from sqlalchemy import text 
+from sqlalchemy import text
+from sqlalchemy.exc import IntegrityError
 import os
-from db.db  import DB 
-from jose import jwt,JWTError 
+from pathlib import Path
+from dotenv import load_dotenv
+from db.db import DB
+from jose import jwt
+from jose.exceptions import ExpiredSignatureError, JWTError
 
 
-SECRET_KEY = "supersecret"
-ALGORITHM = "HS256"
-ACCESS_TOKEN_EXPIRE_MINUTES = 360
+load_dotenv(Path(__file__).resolve().parents[1] / ".env")
+
+SECRET_KEY = os.getenv("JWT_SECRET_KEY")
+ALGORITHM = os.getenv("JWT_ALGORITHM")
+ACCESS_TOKEN_EXPIRE_MINUTES = int(os.getenv("JWT_ACCESS_TOKEN_EXPIRE_MINUTES"))
+
+if not SECRET_KEY:
+    raise RuntimeError("JWT_SECRET_KEY doit être défini dans back_end/.env")
+
+if len(SECRET_KEY) < 32:
+    raise RuntimeError("JWT_SECRET_KEY doit contenir au moins 32 caractères")
+
+
+MIN_PASSWORD_LENGTH = 12
+EMAIL_PATTERN = re.compile(r"^[^\s@]+@[^\s@]+\.[^\s@]+$")
+
+
+def _validate_password(password: str):
+    if len(password) < MIN_PASSWORD_LENGTH:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Le mot de passe doit contenir au moins {MIN_PASSWORD_LENGTH} caractères",
+        )
+    if len(password.encode("utf-8")) > 72:
+        raise HTTPException(status_code=400, detail="Le mot de passe est trop long")
+
+
+def _create_access_token(user):
+    token_data = {
+        "sub": user["username"],
+        "id": user["id"],
+        "privillege": user["privillege"],
+        "must_change_password": bool(user["must_change_password"]),
+        "session_version": user["session_version"],
+        "exp": datetime.utcnow() + timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES),
+    }
+    return jwt.encode(token_data, SECRET_KEY, algorithm=ALGORITHM)
+
 
 class Users: 
     def __init__(self):
-        # Connexion SQLAlchemy
-        self.db = DB()  # objet DB qui expose .connect()
-
-        try:
-            conn = self.db.connect()
-            query = """
-                CREATE TABLE IF NOT EXISTS users (
-                    id INT AUTO_INCREMENT PRIMARY KEY,
-                    username VARCHAR(255) UNIQUE NOT NULL,
-                    password VARCHAR(255) NOT NULL,
-                    immatricule VARCHAR(50) NOT NULL,
-                    privillege VARCHAR(50) NULL,
-                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-                    validate_at TIMESTAMP NULL ,
-                    validate_by VARCHAR(255) NULL,
-                    validate_status BOOLEAN DEFAULT FALSE,
-                    block_by VARCHAR(255) NULL,
-                    block_at TIMESTAMP NULL,
-                    is_blocked BOOLEAN DEFAULT FALSE
-                )
-            """
-            conn.execute(text(query))
-            alter_queries = [
-        "ALTER TABLE users ADD COLUMN IF NOT EXISTS validate_at TIMESTAMP NULL",
-        "ALTER TABLE users ADD COLUMN IF NOT EXISTS validate_by VARCHAR(255) NULL",
-        "ALTER TABLE users ADD COLUMN IF NOT EXISTS validate_status BOOLEAN DEFAULT FALSE",
-        "ALTER TABLE users ADD COLUMN IF NOT EXISTS block_by VARCHAR(255) NULL",
-        "ALTER TABLE users ADD COLUMN IF NOT EXISTS block_at TIMESTAMP NULL",
-        "ALTER TABLE users ADD COLUMN IF NOT EXISTS is_blocked BOOLEAN DEFAULT FALSE"
-    ]
-            for q in alter_queries:
-                conn.execute(text(q))
-                
-                # exécute la création
-            conn.commit()  # commit pour que ça soit pris en compte
-            print("[INFO] Table 'users' créée ou déjà existante")
-        except Exception as e:
-            print(f"[ERREUR] Impossible de créer la table users : {e}")
+        self.db = DB()
     
             
     # --- SIGN UP --- 
-    def signup(self, username: str, password: str, immatricule: str):
+    def signup(self, username: str, password: str, immatricule: str, email: str):
+        username = username.strip()
+        immatricule = immatricule.strip()
+        email = email.strip().lower()
+        if not EMAIL_PATTERN.fullmatch(email):
+            raise HTTPException(status_code=400, detail="Adresse e-mail invalide")
+        _validate_password(password)
+
         conn = None
         try:
             conn = self.db.connect()
 
-            # Vérifier si l'utilisateur existe déjà
-            query_check = text("SELECT * FROM users WHERE username = :username")
-            result = conn.execute(query_check, {"username": username})
+            query_check = text(
+                "SELECT id FROM users WHERE username = :username OR email = :email"
+            )
+            result = conn.execute(query_check, {"username": username, "email": email})
             existing = result.mappings().first()
             if existing:
-                raise HTTPException(status_code=400, detail="Utilisateur déjà existant")
+                raise HTTPException(status_code=409, detail="Nom d'utilisateur ou e-mail déjà utilisé")
 
-            # Hacher le mot de passe
             hashed_pw = bcrypt.hashpw(password.encode("utf-8"), bcrypt.gensalt()).decode("utf-8")
 
-            # Insérer l'utilisateur
             query_insert = text("""
-                INSERT INTO users (username, password, immatricule, privillege)
-                VALUES (:username, :password, :immatricule, '')
+                INSERT INTO users (username, email, password, immatricule, privillege)
+                VALUES (:username, :email, :password, :immatricule, '')
             """)
             conn.execute(query_insert, {
                 "username": username,
+                "email": email,
                 "password": hashed_pw,
                 "immatricule": immatricule
             })
@@ -86,6 +96,8 @@ class Users:
 
         except HTTPException as http_err:
             raise http_err
+        except IntegrityError:
+            raise HTTPException(status_code=409, detail="Nom d'utilisateur ou e-mail déjà utilisé")
         except Exception as e:
             raise HTTPException(status_code=500, detail="Erreur serveur")
         finally:
@@ -111,6 +123,9 @@ class Users:
             if not user:
                 raise HTTPException(status_code=401, detail="Matricule introuvable")
 
+            if user["is_blocked"]:
+                raise HTTPException(status_code=403, detail="Compte bloqué")
+
             # Vérifier le mot de passe
             if not bcrypt.checkpw(password.encode("utf-8"), user["password"].encode("utf-8")):
                 raise HTTPException(status_code=401, detail="Mot de passe incorrect")
@@ -118,15 +133,7 @@ class Users:
             if not user["validate_status"]:
                 raise HTTPException(status_code=403, detail="Compte en attente de validation par un administrateur")
 
-            # Générer le JWT
-            token_data = {
-                "sub": user["username"],
-                "id": user["id"],
-
-                "privillege": user["privillege"],
-                "exp": datetime.utcnow() + timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
-            }
-            token = jwt.encode(token_data, SECRET_KEY, algorithm=ALGORITHM)
+            token = _create_access_token(user)
 
             return {
                 "message": "Connexion réussie",
@@ -134,7 +141,8 @@ class Users:
                 "id": user["id"],
                 "token_type": "bearer",
                 "user": {"username": user["username"]},
-                "privilege": user["privillege"]
+                "privilege": user["privillege"],
+                "must_change_password": bool(user["must_change_password"]),
             }
 
         except HTTPException as http_err:
@@ -334,27 +342,99 @@ class Users:
             if conn:
                 conn.close()
 
-    def get_current_user(self, request: Request):
+    def get_current_user(self, request: Request, allow_password_change: bool = False):
         auth_header = request.headers.get("Authorization")
         if not auth_header or not auth_header.startswith("Bearer "):
             raise HTTPException(status_code=401, detail="Non authentifié")
 
         token = auth_header.split(" ")[1]
-
         try:
-           
             payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
-            username = payload.get("sub")
-            privillege = payload.get("privillege")
-            id = payload.get("id")
- 
-            print("user:", username, "id:", id, "privillege:", privillege   )
-
-            return {"username": username, "id": id, "privillege": privillege}
-        except jwt.ExpiredSignatureError:
+        except ExpiredSignatureError:
             raise HTTPException(status_code=401, detail="Session expirée")
-        except jwt.JWTError:
+        except JWTError:
             raise HTTPException(status_code=401, detail="Token invalide")
+
+        conn = self.db.connect()
+        try:
+            user = conn.execute(text("""
+                SELECT id, username, email, immatricule, privillege, created_at,
+                      validate_status, is_blocked, must_change_password, session_version
+                FROM users
+                WHERE id = :user_id
+            """), {"user_id": payload.get("id")}).mappings().first()
+        finally:
+            conn.close()
+
+        if not user:
+            raise HTTPException(status_code=401, detail="Utilisateur introuvable")
+        if payload.get("session_version", 0) != user["session_version"]:
+            raise HTTPException(status_code=401, detail="Session révoquée")
+        if user["is_blocked"]:
+            raise HTTPException(status_code=403, detail="Compte bloqué")
+        if not user["validate_status"]:
+            raise HTTPException(status_code=403, detail="Compte en attente de validation")
+
+        user_data = dict(user)
+        user_data["must_change_password"] = bool(user_data["must_change_password"])
+        if user_data["must_change_password"] and not allow_password_change:
+            raise HTTPException(status_code=403, detail="PASSWORD_CHANGE_REQUIRED")
+        return user_data
+
+    def get_account(self, request: Request):
+        user = self.get_current_user(request, allow_password_change=True)
+        return {
+            "id": user["id"],
+            "username": user["username"],
+            "email": user["email"],
+            "immatricule": user["immatricule"],
+            "privillege": user["privillege"],
+            "created_at": user["created_at"],
+            "validate_status": bool(user["validate_status"]),
+            "must_change_password": user["must_change_password"],
+        }
+
+    def change_password(self, request: Request, current_password: str, new_password: str):
+        current_user = self.get_current_user(request, allow_password_change=True)
+        _validate_password(new_password)
+        conn = self.db.connect()
+        try:
+            row = conn.execute(
+                text("SELECT password FROM users WHERE id = :user_id"),
+                {"user_id": current_user["id"]},
+            ).mappings().first()
+            if not row or not bcrypt.checkpw(
+                current_password.encode("utf-8"), row["password"].encode("utf-8")
+            ):
+                raise HTTPException(status_code=400, detail="Mot de passe actuel incorrect")
+            if bcrypt.checkpw(new_password.encode("utf-8"), row["password"].encode("utf-8")):
+                raise HTTPException(status_code=400, detail="Choisissez un nouveau mot de passe")
+
+            hashed_password = bcrypt.hashpw(
+                new_password.encode("utf-8"), bcrypt.gensalt()
+            ).decode("utf-8")
+            conn.execute(text("""
+                UPDATE users
+                SET password = :password,
+                    must_change_password = FALSE,
+                    session_version = session_version + 1
+                WHERE id = :user_id
+            """), {"password": hashed_password, "user_id": current_user["id"]})
+            conn.commit()
+        except Exception:
+            conn.rollback()
+            raise
+        finally:
+            conn.close()
+
+        current_user["must_change_password"] = False
+        current_user["session_version"] += 1
+        return {
+            "message": "Mot de passe modifié avec succès",
+            "access_token": _create_access_token(current_user),
+            "token_type": "bearer",
+            "must_change_password": False,
+        }
 
             
     # --- LOGOUT ---
@@ -400,7 +480,7 @@ class Users:
                     detail="Mot de passe administrateur incorrect"
                 )
 
-            new_password = f"{username}_{secrets.randbelow(10000):04d}"
+            new_password = secrets.token_urlsafe(24)
             hashed_password = bcrypt.hashpw(
                 new_password.encode("utf-8"),
                 bcrypt.gensalt()
@@ -410,7 +490,9 @@ class Users:
 
             query = text("""
                 UPDATE users
-                SET password = :password
+                SET password = :password,
+                    must_change_password = TRUE,
+                    session_version = session_version + 1
                 WHERE username = :username
             """)
 

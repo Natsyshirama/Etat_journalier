@@ -25,7 +25,8 @@ import { useSnackbar } from '@/composables/useSnackbar'
 import popup_view from './components/loading/file_porgress_bar_vues.vue';
 import { useTheme } from 'vuetify' 
 import { useRoute } from 'vue-router'
-import { computed, onMounted,ref,inject } from 'vue' 
+import { computed, onMounted, onBeforeUnmount, ref, inject, watch } from 'vue'
+import { useRouter } from 'vue-router'
 
 const popupStore = usePopupStore()
 
@@ -33,8 +34,10 @@ const { snackbar } = useSnackbar()
 const { global } = useTheme() 
   
 const route = useRoute()
+const router = useRouter()
 
 const isLogged_status= ref(400)
+const mustChangePassword = ref(false)
 
 const layout = computed(() => route.meta.layout || 'default')
 
@@ -46,37 +49,50 @@ const get_stat = async () => {
     return;
   }
 
-  const protectedResp = await fetch(`${api}/api/protected`, {
-    method: "GET",
-    headers: {
-      "Authorization": `Bearer ${token}`,
-      "Content-Type": "application/json"
-    }
-  });
-  isLogged_status.value=protectedResp.status  
+  try {
+    const protectedResp = await fetch(`${api}/api/protected`, {
+      headers: { Authorization: `Bearer ${token}` }
+    })
+    isLogged_status.value = protectedResp.status
 
-  if (protectedResp.ok) {
-    const data = await protectedResp.json(); 
-    popupStore.user_access.name=data.username
-    popupStore.user_access.access=data.privillege
-    // console.log(popupStore.user_access) 
-    console.log("Headers:", protectedResp);
-    // console.log("Utilisateur connecté :", data);
-  } else {
-    const errorText = await protectedResp.text();
-    console.error("Non authentifié ou erreur :", errorText);
+    if (protectedResp.ok) {
+      const data = await protectedResp.json()
+      popupStore.user_access.name = data.username
+      popupStore.user_access.access = data.privillege
+      mustChangePassword.value = data.must_change_password
+    } else {
+      localStorage.removeItem('access_token')
+      localStorage.removeItem('privilege')
+    }
+  } catch (error) {
+    isLogged_status.value = 503
+    console.error('Erreur de vérification de session :', error)
   }
 };
+
+watch(mustChangePassword, (required) => {
+  if (required && route.path !== '/app/account') {
+    router.replace('/app/account')
+  }
+})
+
+const handleAuthStateChanged = (event) => {
+  mustChangePassword.value = Boolean(event.detail?.mustChangePassword)
+}
  
 
-onMounted(() => { 
-
+onMounted(() => {
+  window.addEventListener('auth-state-changed', handleAuthStateChanged)
   get_stat()
   const theme = localStorage.getItem('theme')
   if (theme) {
     global.name.value = theme
   }
    
+})
+
+onBeforeUnmount(() => {
+  window.removeEventListener('auth-state-changed', handleAuthStateChanged)
 })
 
 // Optionally, handle dynamic layouts here if necessary
