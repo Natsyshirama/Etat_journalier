@@ -2,7 +2,7 @@ node_modules
 node_modules - Copie
 *.xlsx
 
-__pycache__/
+
 *.pyc
 db.py
 back_end/.env
@@ -10,3 +10,7 @@ back_end/.env
 nginx-1.30.4
 load_file
 .csv
+
+__pycache__/
+**/__pycache__/
+*.py[cod]
