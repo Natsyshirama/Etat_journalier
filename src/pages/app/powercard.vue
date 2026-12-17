@@ -58,25 +58,6 @@ const popupStore = usePopupStore()
 const isAdmin = computed(() => {
   return popupStore.user_access?.access === 'admin'
 })
-
-watch(
-  () => popupStore.user_access,
-  (value) => {
-    console.log('USER ACCESS:', value)
-    console.log('ACCESS:', value?.access)
-    console.log('IS ADMIN:', isAdmin.value)
-  },
-  {
-    immediate: true,
-    deep: true
-  }
-)
-
-const activeTab = ref('import')
-const popupStore = usePopupStore()
-
-const isAdmin = computed(() => popupStore.user_access.access === 'admin')
-
 </script>
 
 <style scoped>

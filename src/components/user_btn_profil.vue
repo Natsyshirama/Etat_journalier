@@ -106,10 +106,8 @@ const logout = async () => {
     })
   } finally {
     clearAppCache()
-<<<<<<< HEAD
+    popupStore.user_access.name = ''
     popupStore.user_access.access = ''
-=======
->>>>>>> modif
     localStorage.removeItem('access_token')
     localStorage.removeItem('privilege')
     location.replace('/login')
