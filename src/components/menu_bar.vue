@@ -152,6 +152,7 @@ const get_last_import_file = async () => {
   try {
     const response = await fetch(`${api}/api/get_last_import_file`, {
       method: 'GET',
+      credentials: 'include',
       headers: { 'Content-Type': 'application/json' }
     })
 
@@ -279,7 +280,7 @@ async function fetchData(baseUrl, date = null) {
     // Si une date est fournie, on l’ajoute à l’URL
     const url = date ? `${baseUrl}?date=${date}` : baseUrl
 
-    const response = await fetch(url)
+    const response = await fetch(url, { credentials: 'include' })
     if (!response.ok) throw new Error(`Erreur HTTP : ${response.status}`)
 
     const data = await response.json()
@@ -297,6 +298,7 @@ async function selectDate(date,stat_compte) {
     //update mise a jour
     const response = await fetch(`${api}/api/update_used_status?selected_date=${date}`, {
       method: 'POST',
+      credentials: 'include',
       headers: { 'Content-Type': 'application/json' }
     });
     

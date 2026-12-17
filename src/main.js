@@ -6,10 +6,12 @@ import { createRouter, createWebHistory } from 'vue-router'
 import routes from 'virtual:generated-pages' 
 import '@mdi/font/css/materialdesignicons.css' 
 import { createPinia } from 'pinia'
+import axios from 'axios'
 import './plugins/chart'
 import api from './plugins/api' 
 // Initialize Pinia
 const pinia = createPinia()
+axios.defaults.withCredentials = true
 const router = createRouter({
   history: createWebHistory(),
   routes,

@@ -17,7 +17,7 @@ load_dotenv(Path(__file__).resolve().parents[1] / ".env")
 
 SECRET_KEY = os.getenv("JWT_SECRET_KEY")
 ALGORITHM = os.getenv("JWT_ALGORITHM")
-ACCESS_TOKEN_EXPIRE_MINUTES = int(os.getenv("JWT_ACCESS_TOKEN_EXPIRE_MINUTES"))
+ACCESS_TOKEN_EXPIRE_MINUTES = int(os.getenv("JWT_ACCESS_TOKEN_EXPIRE_MINUTES", "30"))
 
 if not SECRET_KEY:
     raise RuntimeError("JWT_SECRET_KEY doit être défini dans back_end/.env")
@@ -343,11 +343,14 @@ class Users:
                 conn.close()
 
     def get_current_user(self, request: Request, allow_password_change: bool = False):
-        auth_header = request.headers.get("Authorization")
-        if not auth_header or not auth_header.startswith("Bearer "):
+        token = request.cookies.get("access_token")
+        if not token:
+            auth_header = request.headers.get("Authorization", "")
+            if auth_header.startswith("Bearer "):
+                token = auth_header[7:].strip()
+        if not token:
             raise HTTPException(status_code=401, detail="Non authentifié")
 
-        token = auth_header.split(" ")[1]
         try:
             payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
         except ExpiredSignatureError:
@@ -438,7 +441,7 @@ class Users:
 
             
     # --- LOGOUT ---
-    def logout(self, request: Request, response: Response):
+    def logout(self, request: Request):
         current_user = self.get_current_user(request, allow_password_change=True)
         conn = self.db.connect()
         try:
@@ -454,7 +457,6 @@ class Users:
         finally:
             conn.close()
 
-        response.delete_cookie("access_token")
         return {"message": "Déconnexion réussie"}
     
     #user non valider

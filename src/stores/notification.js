@@ -8,7 +8,7 @@ export const useNotificationStore = defineStore('notification', () => {
   const fetchDemandesValidation = async (api) => {
     try {
       const res = await axios.get(`${api}/api/users/pending_count`, {
-        headers: { Authorization: `Bearer ${localStorage.getItem('access_token')}` }
+        withCredentials: true
       })
       demandesValidation.value = res.data.count || 0
     } catch (e) {

@@ -73,9 +73,7 @@ export function useTransactions() {
       url += `&limit=${limit}&offset=${offset}`
 
       const response = await fetch(url, {
-        headers: {
-          'Authorization': `Bearer ${localStorage.getItem('access_token')}`
-        }
+        credentials: 'include'
       })
 
       const data = await response.json()
@@ -109,9 +107,7 @@ export function useTransactions() {
 const fetchLastSaisieLe = async () => {
   try {
     const response = await fetch(`${api.value}/api/t24/last_saisie_le`, {
-      headers: {
-        'Authorization': `Bearer ${localStorage.getItem('access_token')}`
-      }
+      credentials: 'include'
     })
     const data = await response.json()
 

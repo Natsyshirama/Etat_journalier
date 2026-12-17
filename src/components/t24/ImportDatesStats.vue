@@ -287,9 +287,7 @@ const confirmDelete = async () => {
       `${api}/api/imports/${selectedSource.value}/${selectedImport.value.import_date}`,
       {
         method: 'DELETE',
-        headers: {
-          Authorization: `Bearer ${localStorage.getItem('access_token')}`
-        },
+        credentials: 'include',
         body: formData
       }
     )

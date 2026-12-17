@@ -14,7 +14,7 @@ def require_authenticated(request: Request):
 def require_admin(request: Request):
     current_user = user.get_current_user(request)
 
-    if current_user.get("privillege") != "admin":
+    if current_user.get("privillege") not in ["admin", "superadmin"]:
         raise HTTPException(
             status_code=403,
             detail="Accès réservé aux administrateurs"
@@ -43,6 +43,7 @@ async def get_t24_by_saisie_range(
 
 @router.post("/t24/insert_processing_date_to_power_many")
 async def insert_processing_date_to_power_many(
+    request: Request,
     start_date: str = Query(..., description="Date de début YYYYMMDD"),
     end_date: str = Query(..., description="Date de fin YYYYMMDD")
 ):

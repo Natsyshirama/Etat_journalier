@@ -92,9 +92,7 @@ const endDateTime = ref(null)
       }
 
       const response = await fetch(url, {
-        headers: {
-          Authorization: `Bearer ${localStorage.getItem('access_token')}`
-        }
+        credentials: 'include'
       })
       const data = await response.json()
 
@@ -163,9 +161,7 @@ const openT24Reference = async (reference) => {
     const response = await fetch(
       `${api.value}/api/t24/transactions/by_reference?reference=${encodeURIComponent(reference)}`,
       {
-        headers: {
-          Authorization: `Bearer ${localStorage.getItem('access_token')}`
-        }
+        credentials: 'include'
       }
     )
     const data = await response.json()
@@ -195,9 +191,7 @@ const openT24Reference = async (reference) => {
       const response = await fetch(
         `${api.value}/api/powercard/transactions/by_reference?reference=${encodeURIComponent(reference)}`,
         {
-          headers: {
-            Authorization: `Bearer ${localStorage.getItem('access_token')}`
-          }
+            credentials: 'include'
         }
       )
       const data = await response.json()

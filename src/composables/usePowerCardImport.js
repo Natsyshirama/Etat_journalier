@@ -20,9 +20,7 @@ export function usePowerCardImport() {
 const fetchLastLocalTime = async () => {
   try {
     const response = await fetch(`${api.value}/api/powercard/last_local_time`, {
-      headers: {
-        'Authorization': `Bearer ${localStorage.getItem('access_token')}`
-      }
+      credentials: 'include'
     })
     const data = await response.json()
     if (response.ok && data.status === 'success') {
@@ -85,9 +83,7 @@ const fetchLastLocalTime = async () => {
         {
           method: 'POST',
           body: formData,
-          headers: {
-            'Authorization': `Bearer ${localStorage.getItem('access_token')}`
-          }
+          credentials: 'include'
         }
         )
 
@@ -160,11 +156,7 @@ const fetchStats = async (date = null, month = null) => {
     const query = params.toString()
     const url = `${api.value}/api/powercard/stats${query ? `?${query}` : ''}`
 
-    const response = await fetch(url, {
-      headers: {
-        'Authorization': `Bearer ${localStorage.getItem('access_token')}`
-      }
-    })
+    const response = await fetch(url, { credentials: 'include' })
 
     const data = await response.json()
 
@@ -231,11 +223,7 @@ const fetchStats = async (date = null, month = null) => {
 
       url += `&limit=${limit}&offset=${offset}`
 
-      const response = await fetch(url, {
-        headers: {
-          'Authorization': `Bearer ${localStorage.getItem('access_token')}`
-        }
-      })
+      const response = await fetch(url, { credentials: 'include' })
 
       const data = await response.json()
 
@@ -264,11 +252,7 @@ const fetchStats = async (date = null, month = null) => {
         ? `${api.value}/api/powercard/stats/by-terminal/${date}`
         : `${api.value}/api/powercard/stats/by-terminal${query ? `?${query}` : ''}`
 
-      const response = await fetch(url, {
-        headers: {
-          Authorization: `Bearer ${localStorage.getItem('access_token')}`
-        }
-      })
+      const response = await fetch(url, { credentials: 'include' })
 
       const data = await response.json()
 

@@ -1,6 +1,8 @@
-from fastapi import APIRouter, UploadFile, File,FastAPI,Response,Depends, Form, Request,HTTPException,Query
+import os
 
-from controller.Users import Users
+from fastapi import APIRouter, UploadFile, File, FastAPI, Response, Depends, Form, Request, HTTPException, Query
+
+from controller.Users import ACCESS_TOKEN_EXPIRE_MINUTES, Users
 from fastapi.responses import StreamingResponse
 from typing import List
 from typing import Optional
@@ -13,6 +15,21 @@ from fastapi.responses import FileResponse
 import io  ,os
 router = APIRouter()
 user= Users()
+ACCESS_TOKEN_COOKIE = "access_token"
+COOKIE_SECURE = os.getenv("COOKIE_SECURE", "false").strip().lower() == "true"
+COOKIE_SAMESITE = "strict"
+
+
+def set_auth_cookie(response: Response, token: str):
+    response.set_cookie(
+        key=ACCESS_TOKEN_COOKIE,
+        value=token,
+        max_age=ACCESS_TOKEN_EXPIRE_MINUTES * 60,
+        httponly=True,
+        secure=COOKIE_SECURE,
+        samesite=COOKIE_SAMESITE,
+        path="/",
+    )
 
 #  ------------  LOGIN  -----------  
 
@@ -28,16 +45,9 @@ def signup(
 
 # --- SIGNIN ---
 @router.post("/signin")
-def signin(immatricule: str = Form(...), password: str = Form(...)):
+def signin(response: Response, immatricule: str = Form(...), password: str = Form(...)):
     result = user.signin(immatricule, password)
-
-    # Si connexion réussie, on ajoute les colonnes manquantes
-    try:
-        if result.get("success"):
-            print("[WARN] Échec de la vérification/ajout des colonnes ")
-    except Exception as e:
-        print(f"[ERREUR] lors de la vérification des colonnes : {e}")
-
+    set_auth_cookie(response, result.pop("access_token"))
     return result
 
 # --- GET CURRENT USER ---
@@ -57,11 +67,14 @@ def get_my_account(request: Request):
 
 @router.put("/account/password")
 def change_my_password(
+    response: Response,
     request: Request,
     current_password: str = Form(...),
     new_password: str = Form(...),
 ):
-    return user.change_password(request, current_password, new_password)
+    result = user.change_password(request, current_password, new_password)
+    set_auth_cookie(response, result.pop("access_token"))
+    return result
 
 @router.post("/validate_user")
 def validate_user(
@@ -133,7 +146,15 @@ def get_users(request: Request, user_id: int):
 
 @router.post("/logout")
 def logout(request: Request, response: Response):
-    return user.logout(request, response)
+    result = user.logout(request)
+    response.delete_cookie(
+        key=ACCESS_TOKEN_COOKIE,
+        path="/",
+        httponly=True,
+        secure=COOKIE_SECURE,
+        samesite=COOKIE_SAMESITE,
+    )
+    return result
 
 
 api_router = router
