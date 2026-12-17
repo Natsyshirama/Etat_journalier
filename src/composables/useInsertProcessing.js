@@ -35,9 +35,7 @@ export function useInsertProcessing() {
       const url = `${api.value}/api/t24/insert_processing_date_to_power_many?start_date=${s}&end_date=${e}`
       const resp = await fetch(url, {
         method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${localStorage.getItem('access_token')}`
-        }
+        credentials: 'include'
       })
       const data = await resp.json()
       if (resp.ok && data.status === 'success') {

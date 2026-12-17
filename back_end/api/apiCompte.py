@@ -17,6 +17,7 @@ router = APIRouter()
 user= Users()
 agence_controller = AgenceController()
 
+
 #INITIALISATION COMPTE
 def get_user_from_request(request: Request):
     return user.get_current_user(request)

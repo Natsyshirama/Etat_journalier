@@ -76,7 +76,7 @@ const chartOptions = {
 
 const fetchCapitalSums = async () => {
   try {
-    const response = await fetch(`${api}/api/get_capital_sums`);
+    const response = await fetch(`${api}/api/get_capital_sums`, { credentials: 'include' });
     const json = await response.json();
 
     if (!response.ok) throw new Error(json.detail || 'Erreur inconnue');

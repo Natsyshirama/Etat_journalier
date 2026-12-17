@@ -127,6 +127,7 @@ const handleSubmit = async () => {
 
           response = await fetch(`${api}/api/signin`, {
             method: 'POST',
+            credentials: 'include',
             body: formData
           })
 
@@ -136,7 +137,7 @@ const handleSubmit = async () => {
         throw new Error(data.detail || "Identifiants invalides");
       }
 
-      localStorage.setItem("access_token", data.access_token);
+      localStorage.removeItem("access_token");
       localStorage.setItem("privilege", data.privilege);
       location.replace(data.must_change_password ? '/app/account' : '/app/t24')
 
@@ -158,6 +159,7 @@ const handleSubmit = async () => {
 
       response = await fetch(`${api}/api/signup`, {
         method: "POST",  
+        credentials: 'include',
         body: formData
       });
 

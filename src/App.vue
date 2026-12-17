@@ -42,16 +42,9 @@ const mustChangePassword = ref(false)
 const layout = computed(() => route.meta.layout || 'default')
 
 const get_stat = async () => {
-  const token = localStorage.getItem("access_token");
-
-  if (!token) {
-    console.warn("Aucun token trouvé dans le localStorage");
-    return;
-  }
-
   try {
     const protectedResp = await fetch(`${api}/api/protected`, {
-      headers: { Authorization: `Bearer ${token}` }
+      credentials: 'include'
     })
     isLogged_status.value = protectedResp.status
 
@@ -61,7 +54,6 @@ const get_stat = async () => {
       popupStore.user_access.access = data.privillege
       mustChangePassword.value = data.must_change_password
     } else {
-      localStorage.removeItem('access_token')
       localStorage.removeItem('privilege')
     }
   } catch (error) {
@@ -82,6 +74,7 @@ const handleAuthStateChanged = (event) => {
  
 
 onMounted(() => {
+  localStorage.removeItem('access_token')
   window.addEventListener('auth-state-changed', handleAuthStateChanged)
   get_stat()
   const theme = localStorage.getItem('theme')

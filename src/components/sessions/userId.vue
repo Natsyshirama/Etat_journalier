@@ -396,7 +396,7 @@ const errorMsg = ref('')
 const fetchUser = async () => {
   try {
     const response = await axios.get(`${api}/api/user/${props.userId}`, {
-      headers: { Authorization: `Bearer ${localStorage.getItem('access_token')}` }
+      withCredentials: true
     })
     user.value = response.data.user
   } catch (e) {
@@ -412,7 +412,7 @@ const validateUser = async () => {
     const formData = new FormData()
     formData.append('username', user.value.username)
     await axios.post(`${api}/api/validate_user`, formData, {
-      headers: { Authorization: `Bearer ${localStorage.getItem('access_token')}` }
+      withCredentials: true
     })
     successMsg.value = "Utilisateur validé avec succès"
     await fetchUser()
@@ -448,7 +448,7 @@ const confirmValidation = async () => {
     formData.append('admin_password', adminPassword.value)
 
     const response = await axios.post(`${api}/api/validate_user`, formData, {
-      headers: { Authorization: `Bearer ${localStorage.getItem('access_token')}` }
+      withCredentials: true
     })
 
     successMsg.value = `Utilisateur validé avec le rôle "${selectedRole.value}"`
@@ -479,9 +479,7 @@ const confirmResetPassword = async () => {
 
     const response = await fetch(`${api}/api/reset_user_password`, {
       method: 'POST',
-      headers: {
-        Authorization: `Bearer ${localStorage.getItem('access_token')}`
-      },
+      credentials: 'include',
       body: formData
     })
 
@@ -529,7 +527,7 @@ const confirmRoleChange = async () => {
     formData.append('admin_password', adminPassword.value)
 
     const response = await axios.post(`${api}/api/update_user_role`, formData, {
-      headers: { Authorization: `Bearer ${localStorage.getItem('access_token')}` }
+      withCredentials: true
     })
 
     successMsg.value = `Rôle modifié avec succès en "${newRole.value}"`
@@ -557,7 +555,7 @@ const confirmBlockUser = async () => {
     formData.append('admin_password', adminPassword.value)
 
     const response = await axios.post(`${api}/api/block_user`, formData, {
-      headers: { Authorization: `Bearer ${localStorage.getItem('access_token')}` }
+      withCredentials: true
     })
 
     successMsg.value = response.data.message

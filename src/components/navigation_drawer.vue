@@ -98,7 +98,7 @@ const list_menu =[
 const fetchDemandesValidation = async () => {
   try {
     const res = await fetch(`${api}/api/users/pending_count`, {
-      headers: { Authorization: `Bearer ${localStorage.getItem('access_token')}` }
+      credentials: 'include'
     })
     const data = await res.json()
     console.log("pending_count API response:", data);

@@ -14,9 +14,7 @@ export function useImportDates() {
 
   const fetchImportDates = async (endpoint) => {
     const response = await fetch(`${api.value}${endpoint}`, {
-      headers: {
-        Authorization: `Bearer ${localStorage.getItem('access_token')}`
-      }
+      credentials: 'include'
     })
 
     const data = await response.json()

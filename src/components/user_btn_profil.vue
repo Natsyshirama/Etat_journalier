@@ -102,7 +102,7 @@ const logout = async () => {
   try {
     await fetch(`${api}/api/logout`, {
       method: 'POST',
-      credentials: 'include'
+      credentials: 'include',
     })
   } finally {
     clearAppCache()

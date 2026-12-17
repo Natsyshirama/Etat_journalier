@@ -98,7 +98,7 @@ const loadAccount = async () => {
   errorMessage.value = ''
   try {
     const response = await fetch(`${api}/api/account/me`, {
-      headers: { Authorization: `Bearer ${localStorage.getItem('access_token')}` }
+      credentials: 'include'
     })
     const data = await response.json()
     if (!response.ok) {
@@ -108,7 +108,6 @@ const loadAccount = async () => {
   } catch (error) {
     errorMessage.value = error.message
     if (error.message.includes('Non authentifié') || error.message.includes('Token')) {
-      localStorage.removeItem('access_token')
       window.location.replace('/login')
     }
   } finally {
@@ -135,7 +134,7 @@ const changePassword = async () => {
     formData.append('new_password', newPassword.value)
     const response = await fetch(`${api}/api/account/password`, {
       method: 'PUT',
-      headers: { Authorization: `Bearer ${localStorage.getItem('access_token')}` },
+      credentials: 'include',
       body: formData
     })
     const data = await response.json()
@@ -143,7 +142,6 @@ const changePassword = async () => {
       throw new Error(data.detail || 'Impossible de modifier le mot de passe')
     }
 
-    localStorage.setItem('access_token', data.access_token)
     account.value.must_change_password = false
     currentPassword.value = ''
     newPassword.value = ''

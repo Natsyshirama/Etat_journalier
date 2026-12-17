@@ -31,9 +31,7 @@ const loadAgences = async () => {
   
   try {
     const response = await axios.get(`${api}/api/agences/`, {
-      headers: { 
-        'Authorization': `Bearer ${localStorage.getItem('access_token')}`
-      }
+      withCredentials: true
     })
 
     if (response.data.response?.success) {

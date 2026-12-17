@@ -38,7 +38,7 @@ const { proxy } = getCurrentInstance()
 const fetchUsers = async () => {
   try {
     const response = await axios.get(`${api}/api/users`, {
-      headers: { Authorization: `Bearer ${localStorage.getItem('access_token')}` }
+      withCredentials: true
     })
     users.value = response.data.users
   } catch (e) {

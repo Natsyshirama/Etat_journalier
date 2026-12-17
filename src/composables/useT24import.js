@@ -64,9 +64,7 @@ export function useT24CardImport() {
         {
           method: 'POST',
           body: formData,
-          headers: {
-            'Authorization': `Bearer ${localStorage.getItem('access_token')}`
-          }
+          credentials: 'include'
         }
       )
 

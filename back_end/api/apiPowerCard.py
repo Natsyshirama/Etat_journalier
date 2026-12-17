@@ -1,4 +1,4 @@
-from fastapi import APIRouter, HTTPException, UploadFile, File, Form, Query,Request
+from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Form, Query, Request
 from typing import Optional
 from controller.PowerCardController import PowerCardController
 from controller.importPowerCardController import ImportPowerCardController
@@ -7,12 +7,16 @@ from controller.Users import Users
 from datetime import datetime
 import bcrypt
 from controller.GestionFileController import GestionFileController
-router = APIRouter()
 power_card_controller = PowerCardController()
 import_power_card_controller = ImportPowerCardController()
 import_t24 = ImportTransactT24Controller()
 
 user = Users()
+
+
+def require_authenticated(request: Request):
+    return user.get_current_user(request)
+
 
 def require_admin(request: Request):
     current_user = user.get_current_user(request)
@@ -24,6 +28,9 @@ def require_admin(request: Request):
         )
 
     return current_user
+
+
+router = APIRouter(dependencies=[Depends(require_authenticated)])
 
 
 @router.get("/powercard/last_local_time")
@@ -404,8 +411,10 @@ async def get_t24_by_saisie(
 
 @router.post("/t24/insert_processing_date")
 async def insert_t24_processing_date(
+    request: Request,
     saisie: str = Query(..., description="Date saisie au format YYYYMMDD")
 ):
+    require_admin(request)
     try:
         from datetime import datetime
         try:
